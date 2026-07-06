@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>WWTP PLC Dashboard</title>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eaf6ff;
+      color: #0f172a;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #07172d, #0b2340);
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 420px;
+      background: white;
+      border-radius: 24px;
+      padding: 34px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    .login-logo {
+      width: 70px;
+      height: 70px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 36px;
+      margin-bottom: 18px;
+    }
+
+    .login-card h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .login-card p {
+      color: #64748b;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #d7e3f3;
+      background: #f8fbff;
+      margin-bottom: 14px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .login-input:focus {
+      border-color: #0ea5e9;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: #0284c7;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .login-error {
+      margin-top: 14px;
+      padding: 12px;
+      background: #fee2e2;
+      color: #991b1b;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      background: #eaf6ff;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: #0b2340;
+      color: white;
+      padding: 24px 18px;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      font-size: 24px;
+    }
+
+    .brand h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .brand span {
+      color: #9fb6cc;
+      font-size: 12px;
+    }
+
+    .menu-title {
+      font-size: 12px;
+      color: #9fb6cc;
+      margin: 20px 12px 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .nav-item {
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      color: #dbeafe;
+      user-select: none;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      background: #123a63;
+      color: white;
+    }
+
+    .nav-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .main {
+      margin-left: 260px;
+      width: calc(100% - 260px);
+      padding: 22px;
+    }
+
+    .topbar {
+      min-height: 72px;
+      background: white;
+      border-radius: 22px;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #d8ecff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      margin-bottom: 22px;
+      gap: 14px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .topbar p {
+      margin: 4px 0 0;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .header-btn,
+    .status-pill {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      color: #0369a1;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .logout-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-weight: bold;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
+    }
+
+    .map-panel,
+    .site-panel,
+    .chart-panel,
+    .tank-card {
+      background: white;
+      border-radius: 24px;
+      border: 1px solid #cfe0f7;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+    }
+
+    .map-panel {
+      padding: 18px;
+    }
+
+    #map {
+      width: 100%;
+      height: calc(100vh - 150px);
+      min-height: 560px;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .site-panel {
+      padding: 22px;
+      height: fit-content;
+    }
+
+    .site-panel h2 {
+      margin: 0 0 8px;
+    }
+
+    .site-panel p {
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .site-card {
+      border: 1px solid #dbeafe;
+      border-radius: 18px;
+      background: #f8fbff;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .site-card h3 {
+      margin: 0 0 6px;
+    }
+
+    .site-card small {
+      color: #64748b;
+    }
+
+    .site-status {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .available {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .not-available {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .go-dashboard-btn {
+      width: 100%;
+      border: none;
+      padding: 13px;
+      border-radius: 14px;
+      margin-top: 14px;
+      background: #0284c7;
+      color: white;
+      font-weight: bold;
+    }
+
+    .no-dashboard-msg {
+      margin-top: 14px;
+      background: #fff7ed;
+      color: #9a3412;
+      padding: 12px;
+      border-radius: 14px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      background: #0f1b3d;
+      color: white;
+      border-radius: 22px;
+      padding: 22px;
+      min-height: 120px;
+      box-shadow: 0 14px 30px rgba(15, 27, 61, 0.15);
+    }
+
+    .metric-card .label {
+      color: #9dbbff;
+      margin-bottom: 14px;
+      font-weight: bold;
+    }
+
+    .metric-card .value {
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .metric-card .unit {
+      font-size: 18px;
+      margin-left: 4px;
+    }
+
+    .trend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .chart-panel {
+      padding: 18px;
+    }
+
+    .chart-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .chart-panel h2 {
+      margin: 0;
+      font-size: 24px;
+      color: #10213a;
+    }
+
+    .chart-panel p {
+      margin: 6px 0 0;
+      color: #61728f;
+      font-size: 15px;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 300px;
+    }
+
+    .tank-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .tank-card {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .tank-title {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tank-title h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .tank-title span {
+      font-weight: 900;
+      font-size: 17px;
+    }
+
+    .tank-sub {
+      grid-column: 1 / -1;
+      color: #64748b;
+      margin-top: -8px;
+      font-size: 13px;
+    }
+
+    .tank-visual {
+      width: 56px;
+      height: 110px;
+      border: 4px solid #8cc7ff;
+      border-radius: 18px;
+      background: #eef7ff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tank-water {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(180deg, #67e8f9, #06b6d4);
+      transition: height 0.4s ease;
+    }
+
+    .tank-value {
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .tank-note {
+      color: #64748b;
+      margin-top: 6px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1200px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .trend-grid,
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .tank-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #map {
+        height: 520px;
+        min-height: 520px;
+      }
+    }
+
+    @media (max-width: 850px) {
+      .app-shell {
+        display: block;
+      }
+
+      .sidebar {
+        position: relative;
+        width: 100%;
+      }
+
+      .main {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .cards-grid,
+      .tank-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+
+    <div v-if="!loggedIn" class="login-page">
+      <div class="login-card">
+        <div class="login-logo">💧</div>
+        <h1>WWTP Monitoring Login</h1>
+        <p>Login first, then select WWTP location from the map.</p>
+
+        <input class="login-input" v-model="username" placeholder="Username" @keyup.enter="login" />
+        <input class="login-input" v-model="password" placeholder="Password" type="password" @keyup.enter="login" />
+
+        <button class="login-btn" @click="login">Login</button>
+
+        <div v-if="loginError" class="login-error">
+          Wrong username or password.
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="app-shell">
+
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-icon">💧</div>
+          <div>
+            <h2>WWTP PLC</h2>
+            <span>OPC UA • PostgreSQL • Dashboard</span>
+          </div>
+        </div>
+
+        <div class="menu-title">Main Menu</div>
+
+        <div class="nav-item" :class="{ active: page === 'map' }" @click="goMap">
+          🗺️ Map
+        </div>
+
+        <div class="nav-item" :class="{ active: page === 'dashboard' }" @click="openDashboardFromMenu">
+          📊 Dashboard
+        </div>
+
+        <div class="nav-item" @click="openReport">
+          📄 Report
+        </div>
+
+        <div class="nav-item" @click="refreshAll">
+          🔄 Refresh Dashboard
+        </div>
+
+        <div class="nav-item" @click="logout">
+          🚪 Logout
+        </div>
+      </aside>
+
+      <main class="main">
+
+        <div class="topbar">
+          <div>
+            <h1>{{ pageTitle }}</h1>
+            <p>{{ pageSubtitle }}</p>
+          </div>
+
+          <div class="top-actions">
+            <div class="status-pill"><span class="dot"></span>{{ wsStatus }}</div>
+            <div class="status-pill">{{ clock }}</div>
+            <button class="header-btn" @click="openDashboardFromMenu">Dashboard</button>
+            <button class="header-btn" @click="goMap">Map</button>
+            <button class="header-btn" @click="openReport">Google Sheet</button>
+            <button class="logout-btn" @click="logout">Logout</button>
+          </div>
+        </div>
+
+        <section v-if="page === 'map'">
+          <div class="map-layout">
+            <div class="map-panel">
+              <div id="map"></div>
+            </div>
+
+            <div class="site-panel">
+              <h2>Select WWTP Location</h2>
+              <p>
+                Please select a station. Currently only <b>WWTP 3</b> has a dashboard.
+                WWTP 1 and WWTP 2 are prepared for future connection.
+              </p>
+
+              <div class="site-card" v-for="site in sites" :key="site.name">
+                <h3>{{ site.name }}</h3>
+                <small>Lat: {{ site.lat }} | Lng: {{ site.lng }}</small>
+                <br />
+
+                <span class="site-status" :class="site.hasDashboard ? 'available' : 'not-available'">
+                  {{ site.hasDashboard ? 'Dashboard Available' : 'No Dashboard Yet' }}
+                </span>
+
+                <button v-if="site.hasDashboard" class="go-dashboard-btn" @click="selectSite(site)">
+                  Go to {{ site.name }} Dashboard
+                </button>
+
+                <div v-else class="no-dashboard-msg">
+                  {{ site.name }} dashboard is not available yet.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section v-if="page === 'dashboard'">
+
+          <div class="cards-grid">
+            <div class="metric-card">
+              <div class="label">FIT_201 - Flow Rate</div>
+              <div class="value">{{ getLatest('FIT_201') }} <span class="unit">m³/h</span></div>
+            </div>
+
+            <div class="metric-card">
+              <div class="label">TIT_401 - Temperature</div>
+              <div class="value">{{ getLatest('TIT_401') }} <span class="unit">°C</span></div>
+            </div>
+
+            <div class="metric-card">
+              <div class="label">A_A - Load Current</div>
+              <div class="value">{{ getLatest('A_A') }} <span class="unit">A</span></div>
+            </div>
+
+            <div class="metric-card">
+              <div class="label">P - Power</div>
+              <div class="value">{{ getLatest('P') }} <span class="unit">kW</span></div>
+            </div>
+          </div>
+
+          <div class="trend-grid">
+            <div class="chart-panel">
+              <div class="chart-top">
+                <div>
+                  <h2>Flow Trend</h2>
+                  <p>FIT 201 flow rate</p>
+                </div>
+                <button class="header-btn" @click="loadFlowChart">Refresh</button>
+              </div>
+              <div id="flowChart" class="chart-box"></div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-top">
+                <div>
+                  <h2>Temperature Trend</h2>
+                  <p>TIT 401 and TIT 501</p>
+                </div>
+                <button class="header-btn" @click="loadTempChart">Refresh</button>
+              </div>
+              <div id="tempChart" class="chart-box"></div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-top">
+                <div>
+                  <h2>Load Current Trend</h2>
+                  <p>A_A load current</p>
+                </div>
+                <button class="header-btn" @click="loadCurrentChart">Refresh</button>
+              </div>
+              <div id="currentChart" class="chart-box"></div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-top">
+                <div>
+                  <h2>Power Trend</h2>
+                  <p>P total active power</p>
+                </div>
+                <button class="header-btn" @click="loadPowerChart">Refresh</button>
+              </div>
+              <div id="powerChart" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="tank-grid">
+            <div class="tank-card" v-for="tank in tanks" :key="tank.tag">
+              <div class="tank-title">
+                <h3>{{ tank.name }}</h3>
+                <span>{{ getLatest(tank.tag) }} m</span>
+              </div>
+
+              <div class="tank-sub">{{ tank.desc }}</div>
+
+              <div class="tank-visual">
+                <div class="tank-water" :style="{ height: tankPercent(tank.tag, tank.max) + '%' }"></div>
+              </div>
+
+              <div>
+                <div class="tank-value">{{ getLatest(tank.tag) }} m</div>
+                <div class="tank-note">Live level from PLC</div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          loggedIn: localStorage.getItem("wwtp_logged_in") === "yes",
+          username: "",
+          password: "",
+          loginError: false,
+
+          page: "map",
+          selectedSite: null,
+
+          latest: {},
+          wsStatus: "Offline",
+          clock: "",
+
+          googleSheetUrl: "https://docs.google.com/spreadsheets/d/16mViYBl12DDERITGDK7cOmDz3DQI0DQaQxwEUd2K-_s/edit?usp=sharing",
+
+          sites: [
+            { name: "WWTP 1", lat: 10.6110692, lng: 103.5092163, hasDashboard: false },
+            { name: "WWTP 2", lat: 10.610563, lng: 103.5022281, hasDashboard: false },
+            { name: "WWTP 3", lat: 10.5870049, lng: 103.542809, hasDashboard: true }
+          ],
+
+          tanks: [
+            { tag: "LIT_1001A", name: "LIT 1001A", desc: "Carbon Source Dosing Tank 1", max: 1.5 },
+            { tag: "LIT_1001B", name: "LIT 1001B", desc: "Carbon Source Dosing Tank 2", max: 1.5 },
+            { tag: "LIT_1002A", name: "LIT 1002A", desc: "PAC Dosing Tank 1", max: 1.5 },
+            { tag: "LIT_1002B", name: "LIT 1002B", desc: "PAC Dosing Tank 2", max: 1.5 },
+            { tag: "LIT_1101", name: "LIT 1101", desc: "Sludge Tank", max: 5.0 }
+          ],
+
+          map: null,
+          ws: null,
+
+          flowChart: null,
+          tempChart: null,
+          currentChart: null,
+          powerChart: null,
+
+          latestTimer: null
+        };
+      },
+
+      computed: {
+        pageTitle() {
+          if (this.page === "map") return "WWTP Location Map";
+          return "WWTP3 PLC Dashboard";
+        },
+
+        pageSubtitle() {
+          if (this.page === "map") return "Select WWTP3 to open dashboard";
+          return "Real-time PLC monitoring and smooth history trends";
+        }
+      },
+
+      mounted() {
+        this.updateClock();
+        setInterval(this.updateClock, 1000);
+
+        if (this.loggedIn) {
+          this.startAfterLogin();
+        }
+      },
+
+      methods: {
+        async login() {
+          this.loginError = false;
+
+          try {
+            const res = await fetch("/api/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                username: this.username,
+                password: this.password
+              })
+            });
+
+            if (!res.ok) throw new Error("Login failed");
+
+            this.loggedIn = true;
+            localStorage.setItem("wwtp_logged_in", "yes");
+            this.startAfterLogin();
+
+          } catch (e) {
+            console.log("Login error:", e);
+            this.loginError = true;
+          }
+        },
+
+        async logout() {
+          try {
+            await fetch("/api/logout", { method: "POST" });
+          } catch (e) {
+            console.log(e);
+          }
+
+          localStorage.removeItem("wwtp_logged_in");
+          this.loggedIn = false;
+          this.username = "";
+          this.password = "";
+          this.page = "map";
+          this.selectedSite = null;
+
+          if (this.ws) this.ws.close();
+
+          if (this.latestTimer) {
+            clearInterval(this.latestTimer);
+            this.latestTimer = null;
+          }
+        },
+
+        async startAfterLogin() {
+          this.page = "map";
+          await this.loadConfig();
+
+          this.$nextTick(() => {
+            this.initMap();
+          });
+
+        //await this.loadLatest();
+          this.connectWebSocket();
+
+          if (this.latestTimer) {
+               clearInterval(this.latestTimer);
+               this.latestTimer = null;
+            }   
+
+         // this.latestTimer = setInterval(() => {
+           // if (this.loggedIn) this.loadLatest();
+         // }, 3000);
+        },
+
+        async loadConfig() {
+          try {
+            const res = await fetch("/api/config");
+            if (!res.ok) return;
+
+            const cfg = await res.json();
+
+            if (cfg.google_sheet_url) {
+              this.googleSheetUrl = cfg.google_sheet_url;
+            }
+
+            if (Array.isArray(cfg.locations) && cfg.locations.length > 0) {
+              this.sites = cfg.locations.map((loc, index) => {
+                const name = loc.name || `WWTP ${index + 1}`;
+                return {
+                  name: name,
+                  lat: Number(loc.lat),
+                  lng: Number(loc.lon || loc.lng),
+                  hasDashboard: name === "WWTP 3"
+                };
+              });
+            }
+          } catch (e) {
+            console.log("Config load error:", e);
+          }
+        },
+
+        goMap() {
+          this.page = "map";
+          this.$nextTick(() => this.initMap());
+        },
+
+        openDashboardFromMenu() {
+          if (this.selectedSite === "WWTP 3") {
+            this.openDashboard();
+          } else {
+            alert("Please select WWTP 3 from the map first. WWTP 1 and WWTP 2 do not have dashboard yet.");
+            this.goMap();
+          }
+        },
+
+        selectSite(site) {
+          this.selectedSite = site.name;
+
+          if (!site.hasDashboard) {
+            alert(site.name + " dashboard is not available yet.");
+            return;
+          }
+
+          this.openDashboard();
+        },
+
+        openDashboard() {
+          this.page = "dashboard";
+
+          this.$nextTick(async () => {
+            await this.refreshAll();
+          });
+        },
+
+        initMap() {
+          const mapElement = document.getElementById("map");
+          if (!mapElement) return;
+
+          if (this.map) {
+            this.map.remove();
+            this.map = null;
+          }
+
+          this.map = L.map("map").setView([10.602, 103.522], 13);
+
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 20,
+            attribution: "© OpenStreetMap"
+          }).addTo(this.map);
+
+          this.sites.forEach(site => {
+            const marker = L.marker([site.lat, site.lng]).addTo(this.map);
+
+            const buttonHtml = site.hasDashboard
+              ? `<button onclick="window.selectWWTPSite('${site.name}')" style="width:100%;padding:9px 12px;border:none;border-radius:10px;background:#0284c7;color:white;font-weight:800;cursor:pointer;margin-top:8px;">Go to Dashboard</button>`
+              : `<div style="margin-top:8px;padding:9px;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:700;">Dashboard not available yet</div>`;
+
+            marker.bindPopup(`
+              <div style="min-width:210px">
+                <h3 style="margin:0 0 5px">${site.name}</h3>
+                <div style="font-size:13px;color:#64748b">
+                  Lat: ${site.lat}<br>
+                  Lng: ${site.lng}
+                </div>
+                ${buttonHtml}
+              </div>
+            `);
+          });
+
+          window.selectWWTPSite = (name) => {
+            const site = this.sites.find(s => s.name === name);
+            if (site) this.selectSite(site);
+          };
+
+          setTimeout(() => this.map.invalidateSize(), 300);
+        },
+
+        async refreshAll() {
+          await this.loadLatest();
+          await this.loadFlowChart();
+          await this.loadTempChart();
+          await this.loadCurrentChart();
+          await this.loadPowerChart();
+        },
+
+        async loadLatest() {
+          try {
+            const res = await fetch("/api/latest");
+
+            if (res.status === 401) {
+              localStorage.removeItem("wwtp_logged_in");
+              this.loggedIn = false;
+              return;
+            }
+
+            if (!res.ok) return;
+
+            const data = await res.json();
+            this.latest = data || {};
+
+          } catch (e) {
+            console.log("Latest data error:", e);
+          }
+        },
+
+        connectWebSocket() {
+          try {
+            if (this.ws) this.ws.close();
+
+            const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+            this.ws = new WebSocket(`${protocol}://${window.location.host}/ws`);
+
+            this.ws.onopen = () => {
+              this.wsStatus = "Live";
+            };
+
+            this.ws.onmessage = (event) => {
+              try {
+                const data = JSON.parse(event.data);
+
+                Object.keys(data).forEach(tag => {
+                  this.latest[tag] = data[tag];
+                });
+
+              } catch (e) {
+                console.log("WS message error:", e);
+              }
+            };
+
+            this.ws.onclose = () => {
+              this.wsStatus = "Offline";
+              setTimeout(() => {
+                if (this.loggedIn) this.connectWebSocket();
+              }, 3000);
+            };
+
+            this.ws.onerror = () => {
+              this.wsStatus = "Error";
+            };
+
+          } catch (e) {
+            console.log("WebSocket error:", e);
+            this.wsStatus = "Error";
+          }
+        },
+
+        async fetchHistory(tag, limit = 100) {
+          try {
+            const res = await fetch(`/api/history/${tag}?limit=${limit}`);
+            if (!res.ok) return [];
+
+            const data = await res.json();
+            if (!Array.isArray(data)) return [];
+
+            return data
+              .map(row => ({
+                ts: row.ts || row.time || row.timestamp,
+                value: Number(row.value)
+              }))
+              .filter(row => row.ts && !isNaN(row.value))
+              .reverse();
+
+          } catch (e) {
+            console.log("History error:", tag, e);
+            return [];
+          }
+        },
+
+        async loadFlowChart() {
+          const data = await this.fetchHistory("FIT_201", 100);
+          this.drawSingleSmoothChart("flowChart", "flowChart", "FIT_201", data, "#1e88e5");
+        },
+
+        async loadCurrentChart() {
+          const data = await this.fetchHistory("A_A", 100);
+          this.drawSingleSmoothChart("currentChart", "currentChart", "A_A", data, "#1e88e5");
+        },
+
+        async loadPowerChart() {
+          const data = await this.fetchHistory("P", 100);
+          this.drawSingleSmoothChart("powerChart", "powerChart", "P", data, "#1e88e5");
+        },
+
+        async loadTempChart() {
+          const d1 = await this.fetchHistory("TIT_401", 100);
+          const d2 = await this.fetchHistory("TIT_501", 100);
+
+          this.$nextTick(() => {
+            const el = document.getElementById("tempChart");
+            if (!el) return;
+
+            if (this.tempChart) this.tempChart.dispose();
+
+            const chart = echarts.init(el);
+            this.tempChart = chart;
+
+            chart.setOption({
+              tooltip: { trigger: "axis" },
+              legend: { data: ["TIT_401", "TIT_501"], top: 0 },
+              grid: { left: 58, right: 22, top: 48, bottom: 40 },
+              xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: d1.map(row => this.formatChartTime(row.ts)),
+                axisLine: { lineStyle: { color: "#c7d5e6" } },
+                axisLabel: { color: "#7a8aa5", fontSize: 11 },
+                splitLine: { show: true, lineStyle: { color: "#edf2f8" } }
+              },
+              yAxis: {
+                type: "value",
+                scale: true,
+                axisLabel: { color: "#7a8aa5" },
+                splitLine: { lineStyle: { color: "#edf2f8" } }
+              },
+              series: [
+                {
+                  name: "TIT_401",
+                  type: "line",
+                  smooth: true,
+                  symbol: "circle",
+                  symbolSize: 5,
+                  lineStyle: { width: 3, color: "#1e88e5" },
+                  itemStyle: { color: "#1e88e5" },
+                  areaStyle: { color: "rgba(30,136,229,0.15)" },
+                  data: d1.map(row => row.value)
+                },
+                {
+                  name: "TIT_501",
+                  type: "line",
+                  smooth: true,
+                  symbol: "circle",
+                  symbolSize: 5,
+                  lineStyle: { width: 3, color: "#f59e0b" },
+                  itemStyle: { color: "#f59e0b" },
+                  areaStyle: { color: "rgba(245,158,11,0.08)" },
+                  data: d2.map(row => row.value)
+                }
+              ]
+            });
+
+            window.addEventListener("resize", () => chart.resize());
+          });
+        },
+
+        drawSingleSmoothChart(chartRefName, elementId, title, data, lineColor) {
+          this.$nextTick(() => {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+
+            if (this[chartRefName]) this[chartRefName].dispose();
+
+            const chart = echarts.init(el);
+            this[chartRefName] = chart;
+
+            chart.setOption({
+              tooltip: { trigger: "axis" },
+              legend: { data: [title], top: 0 },
+              grid: { left: 58, right: 22, top: 48, bottom: 40 },
+              xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: data.map(row => this.formatChartTime(row.ts)),
+                axisLine: { lineStyle: { color: "#c7d5e6" } },
+                axisLabel: { color: "#7a8aa5", fontSize: 11 },
+                splitLine: { show: true, lineStyle: { color: "#edf2f8" } }
+              },
+              yAxis: {
+                type: "value",
+                scale: true,
+                axisLabel: { color: "#7a8aa5" },
+                splitLine: { lineStyle: { color: "#edf2f8" } }
+              },
+              series: [
+                {
+                  name: title,
+                  type: "line",
+                  smooth: true,
+                  symbol: "circle",
+                  symbolSize: 6,
+                  lineStyle: { width: 3, color: lineColor },
+                  itemStyle: { color: lineColor },
+                  areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                      { offset: 0, color: "rgba(30,136,229,0.22)" },
+                      { offset: 1, color: "rgba(30,136,229,0.03)" }
+                    ])
+                  },
+                  data: data.map(row => row.value)
+                }
+              ]
+            });
+
+            window.addEventListener("resize", () => chart.resize());
+          });
+        },
+
+        getLatest(tag) {
+          const item = this.latest[tag];
+
+          if (item === undefined || item === null) return "--";
+
+          if (typeof item === "object" && item.value !== undefined) {
+            const n = Number(item.value);
+            if (isNaN(n)) return "--";
+            return n.toFixed(2);
+          }
+
+          const n = Number(item);
+          if (isNaN(n)) return "--";
+          return n.toFixed(2);
+        },
+
+        tankPercent(tag, maxLevel) {
+          const item = this.latest[tag];
+
+          let value;
+
+          if (item && typeof item === "object" && item.value !== undefined) {
+            value = Number(item.value);
+          } else {
+            value = Number(item);
+          }
+
+          if (isNaN(value)) return 0;
+
+          const percent = (value / maxLevel) * 100;
+          return Math.max(0, Math.min(100, percent));
+        },
+
+        formatChartTime(ts) {
+          const d = new Date(ts);
+          if (isNaN(d)) return ts;
+
+          return d.toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+        },
+
+        openReport() {
+          window.open(this.googleSheetUrl, "_blank");
+        },
+
+        updateClock() {
+          this.clock = new Date().toLocaleTimeString();
+        }
+      }
+    }).mount("#app");
+  </script>
+</body>
+</html>
